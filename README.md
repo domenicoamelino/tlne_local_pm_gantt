@@ -4,7 +4,7 @@ A standalone, browser-based Gantt planner with a terminal-inspired theme.
 
 ## Run locally
 
-Open `index.html` in Chrome, Edge, Firefox, or Safari. There is no build step, dependency installation, or server requirement.
+Keep the `assets/` directory beside `index.html`. Open `index.html` in Chrome, Edge, Firefox, or Safari. There is no build step, dependency installation, or server requirement.
 
 You can also serve the folder locally (optional):
 
@@ -56,4 +56,18 @@ Replace the example GitHub URL with your own repository URL.
 
 ## Architecture
 
-`index.html` contains the HTML, CSS, JavaScript, and embedded TLNE logo in a single file. This keeps the app portable. The code can be split into separate files later as the project grows.
+- `index.html` contains the toolbar, chart container and dialogs.
+- `assets/styles.css` holds the layout and theme rules in cascade order.
+- `assets/app.js` runs after the markup and handles rendering, editing, local storage and JSON transfer.
+- `assets/logo.png` is the original image, stored separately to keep binary data out of source files.
+
+Copy or publish the entire folder. A sandbox that mounts only the HTML file will miss the assets.
+For a color change, start in the stylesheet and check both normal and hover rules.
+
+## Development checks
+
+With Node.js 20 or newer, run `node tools/check.mjs` from the repository root.
+It checks asset references, JavaScript syntax and source size limits without installing packages.
+The limits are maintenance guidelines. Split growing files by responsibility before raising them.
+Open the app offline, check the timeline on desktop and mobile, and use a disposable browser
+profile to test adding a workstream, reloading and exporting JSON.
