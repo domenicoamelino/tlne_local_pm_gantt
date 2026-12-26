@@ -1408,4 +1408,304 @@
   if (tipText)
     tipText.innerHTML =
       "<b>Tip:</b> Double-click a task or workstream name to center its start date. Use task details to rename; click a bar to edit its details.";
+
+  /* ---------- Settings Dialog ---------- */
+  const SETTINGS_KEY = "tlne-gantt-theme-v1";
+  let settingsDirty = false;
+
+  function openSettings() {
+    $("settings-dialog").classList.add("open");
+    $("theme-select").focus();
+  }
+
+  function closeSettings() {
+    $("settings-dialog").classList.remove("open");
+    settingsDirty = false;
+  }
+
+  $("settings-button").onclick = openSettings;
+  $("close-settings").onclick = closeSettings;
+  $("settings-cancel").onclick = closeSettings;
+  // Click on the shade background closes the dialog
+  $("settings-dialog").onpointerdown = (e) => {
+    if (e.target === $("settings-dialog")) closeSettings();
+  };
+
+  // Cancel: discard changes and close. We reset select to original without triggering theme apply.
+  // Save selected theme on change (live preview) but only persist on Apply/Reset
+  $("theme-select").oninput = (e) => {
+    settingsDirty = true;
+    const theme = e.target.value || "original";
+    saveTheme(theme);
+    applyTheme(theme);
+  };
+
+  function getSavedTheme() {
+    try {
+      return JSON.parse(localStorage.getItem(SETTINGS_KEY)|| "null");
+    } catch { return null; }
+  }
+  function saveTheme(theme) {
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(theme)); } catch {}
+  }
+
+  // Restore saved theme on load
+  (() => {
+    const saved = getSavedTheme();
+    if (saved && ["original","light","black-white","pastel","sky"].includes(saved)) {
+      $("theme-select").value = saved;
+      applyTheme(saved);
+    }
+  })();
+
+  // Apply: persist theme and close
+  $("settings-form").onsubmit = (e) => {
+    e.preventDefault();
+    const theme = $("theme-select").value || "original";
+    saveTheme(theme);
+    applyTheme(theme);
+    closeSettings();
+    toast("Theme applied");
+  };
+
+  // Reset to Original and close
+  $("settings-reset").onclick = () => {
+    saveTheme("original");
+    applyTheme("original");
+    $("theme-select").value = "original";
+    settingsDirty = false;
+    closeSettings();
+    toast("Reset to Original");
+  };
+
+  // Close on Escape (in addition to modal escape)
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && $("settings-dialog").classList.contains("open")) {
+      closeSettings();
+    }
+  });
+
+  /* ---------- Theme Application ---------- */
+  const themeCSS = {
+    original: null,
+    light: {
+      body:            "#f6f8fc",
+      appBackground:   "radial-gradient(ellipse at 15% 0%, #e4e9f2 0, transparent 42%), #f6f8fc",
+      shellBg:         "#f6f8fc",
+      topBg:           null,
+      topBorder:       "#dfe4ed",
+      brandKicker:     "#7a8aaa",
+      brandSub:        "#5d729e",
+      h1Color:         "#1b2340",
+      projectLabel:    "#7a8aaa",
+      projectInputBg:  null,
+      projectInputFg:  "#1b2340",
+      subheadP:        "#6c7794",
+      metricBg:        "#ffffff",
+      metricBorder:    "#d6dce8",
+      metricStrong:    "#1b2340",
+      metricSpan:      "#7a8aaa",
+      boardBg:         "#ffffff",
+      boardBorder:     "#d6dce8",
+      boardbarBorder:  "#e4e9f2",
+      nameHeaderBg:    "#eaedf4",
+      nameHeaderColor: "#5c6a8a",
+      timeLabelsBg:    "#eaedf4",
+      weekcellFg:      "#3b4a6a",
+      weekcellSmallFg: "#7a8aaa",
+      chartRowBorder:  "#e4e9f2",
+      chartRowParent:  "#f0f2f7",
+      taskNameBg:      "#ffffff",
+      taskNameBorder:  "#dfe4ed",
+      parentTaskBg:    "#eaedf4",
+      timelineBg:      "#eaedf4",
+      timelineGutterLine: "#c8cfe0",
+      weekendBg:       "#f2f4f9",
+      gbarText:        "#ffffff",
+      btnBg:           "#ffffff",
+      btnBorder:       "#d6dce8",
+      btnColor:        "#3b4a6a",
+      btnPrimaryBg:    "#7967ed",
+      btnPrimaryFg:    "#ffffff",
+      modalBg:         "#ffffff",
+      modalBorder:     "#d6dce8",
+      selectBg:        "#eaedf4",
+      selectBorder:    "#c8cfe0",
+      selectColor:     "#3b4a6a",
+      fieldLabelFg:    "#5c6a8a",
+      inputBg:         "#ffffff",
+      inputBorder:     "#dfe4ed",
+      taskProgressFg:  "#7a8aaa",
+      todayLineColor:  "#e0935b",
+      todayTagBg:      "#fff3e6",
+      footerFg:        "#8d9ab5",
+    },
+    "black-white": {
+      body:            "#000000",
+      appBackground:   "#000000",
+      shellBg:         "#0a0a0a",
+      topBg:           null,
+      topBorder:       "#222222",
+      brandKicker:     "#666666",
+      brandSub:        "#aaaaaa",
+      h1Color:         "#ffffff",
+      projectLabel:    "#555555",
+      projectInputBg:  null,
+      projectInputFg:  "#ffffff",
+      subheadP:        "#777777",
+      metricBg:        "#000000",
+      metricBorder:    "#333333",
+      metricStrong:    "#ffffff",
+      metricSpan:      "#555555",
+      boardBg:         "#111111",
+      boardBorder:     "#292929",
+      boardbarBorder:  "#222222",
+      nameHeaderBg:    "#0a0a0a",
+      nameHeaderColor: "#cccccc",
+      timeLabelsBg:    "#0a0a0a",
+      weekcellFg:      "#ffffff",
+      weekcellSmallFg: "#888888",
+      chartRowBorder:  "#1a1a1a",
+      chartRowParent:  "#151515",
+      taskNameBg:      "#0a0a0a",
+      taskNameBorder:  "#1f1f1f",
+      parentTaskBg:    "#141414",
+      timelineBg:      "#0a0a0a",
+      timelineGutterLine: "#262626",
+      weekendBg:       "#0d0d0d",
+      gbarText:        "#000000",
+      btnBg:           "#1a1a1a",
+      btnBorder:       "#333333",
+      btnColor:        "#ffffff",
+      btnPrimaryBg:    "#ffffff",
+      btnPrimaryFg:    "#000000",
+      modalBg:         "#111111",
+      modalBorder:     "#292929",
+      selectBg:        "#0a0a0a",
+      selectBorder:    "#262626",
+      selectColor:     "#cccccc",
+      fieldLabelFg:    "#aaaaaa",
+      inputBg:         "#0a0a0a",
+      inputBorder:     "#1f1f1f",
+      taskProgressFg:  "#555555",
+      todayLineColor:  "#bbbbbb",
+      todayTagBg:      "#222222",
+      footerFg:        "#666666",
+    },
+    pastel: {
+      body:            "#f9f6f4",
+      appBackground:   "radial-gradient(ellipse at 15% 0%, #ede3dd 0, transparent 42%), #f9f6f4",
+      shellBg:         "#f9f6f4",
+      topBg:           null,
+      topBorder:       "#ddd5cf",
+      brandKicker:     "#b8a89c",
+      brandSub:        "#c09e8a",
+      h1Color:         "#4a3f36",
+      projectLabel:    "#b8a89c",
+      projectInputBg:  null,
+      projectInputFg:  "#4a3f36",
+      subheadP:        "#a09486",
+      metricBg:        "#ffffff",
+      metricBorder:    "#e5ddd7",
+      metricStrong:    "#4a3f36",
+      metricSpan:      "#b8a89c",
+      boardBg:         "#ffffff",
+      boardBorder:     "#e5ddd7",
+      boardbarBorder:  "#ddd5cf",
+      nameHeaderBg:    "#f0ebe7",
+      nameHeaderColor: "#8a7c6e",
+      timeLabelsBg:    "#f0ebe7",
+      weekcellFg:      "#4a3f36",
+      weekcellSmallFg: "#b8a89c",
+      chartRowBorder:  "#ece5df",
+      chartRowParent:  "#f5efe9",
+      taskNameBg:      "#ffffff",
+      taskNameBorder:  "#ddd5cf",
+      parentTaskBg:    "#f0ebe7",
+      timelineBg:      "#f0ebe7",
+      timelineGutterLine: "#d6cdc6",
+      weekendBg:       "#f2ece8",
+      gbarText:        "#ffffff",
+      btnBg:           "#ffffff",
+      btnBorder:       "#e5ddd7",
+      btnColor:        "#4a3f36",
+      btnPrimaryBg:    "#c9b39b",
+      btnPrimaryFg:    "#ffffff",
+      modalBg:         "#ffffff",
+      modalBorder:     "#e5ddd7",
+      selectBg:        "#f0ebe7",
+      selectBorder:    "#ddd5cf",
+      selectColor:     "#4a3f36",
+      fieldLabelFg:    "#8a7c6e",
+      inputBg:         "#ffffff",
+      inputBorder:     "#e5ddd7",
+      taskProgressFg:  "#b8a89c",
+      todayLineColor:  "#d4956b",
+      todayTagBg:      "#f2e0ce",
+      footerFg:        "#b8a89c",
+    },
+    sky: {
+      body:            "#f1f5fb",
+      appBackground:   "radial-gradient(ellipse at 15% 0%, #dfe7f7 0, transparent 42%), #f1f5fb",
+      shellBg:         "#f1f5fb",
+      topBg:           null,
+      topBorder:       "#c8d4e8",
+      brandKicker:     "#6b8cc4",
+      brandSub:        "#3a6bb5",
+      h1Color:         "#1a2d50",
+      projectLabel:    "#6b8cc4",
+      projectInputBg:  null,
+      projectInputFg:  "#1a2d50",
+      subheadP:        "#5c7db8",
+      metricBg:        "#ffffff",
+      metricBorder:    "#c8d4e8",
+      metricStrong:    "#1a2d50",
+      metricSpan:      "#6b8cc4",
+      boardBg:         "#ffffff",
+      boardBorder:     "#c8d4e8",
+      boardbarBorder:  "#dce6f4",
+      nameHeaderBg:    "#eaedf5",
+      nameHeaderColor: "#4a6baa",
+      timeLabelsBg:    "#eaedf5",
+      weekcellFg:      "#2a4a80",
+      weekcellSmallFg: "#6b8cc4",
+      chartRowBorder:  "#dfe7f3",
+      chartRowParent:  "#eef1f9",
+      taskNameBg:      "#ffffff",
+      taskNameBorder:  "#c8d4e8",
+      parentTaskBg:    "#eaedf5",
+      timelineBg:      "#eaedf5",
+      timelineGutterLine: "#b0c2df",
+      weekendBg:       "#e7ecf5",
+      gbarText:        "#ffffff",
+      btnBg:           "#ffffff",
+      btnBorder:       "#c8d4e8",
+      btnColor:        "#2a4a80",
+      btnPrimaryBg:    "#3b6fd9",
+      btnPrimaryFg:    "#ffffff",
+      modalBg:         "#ffffff",
+      modalBorder:     "#c8d4e8",
+      selectBg:        "#eaedf5",
+      selectBorder:    "#c8d4e8",
+      selectColor:     "#2a4a80",
+      fieldLabelFg:    "#4a6baa",
+      inputBg:         "#ffffff",
+      inputBorder:     "#c8d4e8",
+      taskProgressFg:  "#6b8cc4",
+      todayLineColor:  "#d4933a",
+      todayTagBg:      "#fff0dd",
+      footerFg:        "#7d9ec8",
+    },
+  };
+
+  function applyTheme(name) {
+    const root = document.documentElement;
+    // Remove any previously applied theme class so that only the current theme is active
+    root.removeAttribute("data-theme");
+    if (name === "original") return;
+    root.setAttribute("data-theme", name);
+  }
+
+  /* End of Theme Application */
 })();
+

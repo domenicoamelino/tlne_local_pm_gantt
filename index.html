@@ -29,6 +29,7 @@
             ><button class="btn primary" id="addStream">＋ Workstream</button
             ><button class="btn primary" id="addMilestone">+ Milestone</button
             ><button class="btn primary" id="addTask">＋ Task</button>
+            <button class="btn" id="settings-button" title="Settings" aria-label="Open settings">&#9881;</button>
           </div>
         </header>
         <section class="subhead">
@@ -233,6 +234,39 @@
             <div style="display: flex; gap: 8px; margin-left: auto">
               <button class="btn" type="button" id="cancelMilestone">Cancel</button
               ><button class="btn primary" type="submit">Save milestone</button>
+            </div>
+          </div>
+        </form>
+      </section>
+    </div>
+    <!-- Settings dialog -->
+    <div class="modalshade" id="settings-dialog" role="presentation">
+      <section class="modal" role="dialog" aria-modal="true" aria-labelledby="settings-dialog-title">
+        <div class="modalhead">
+          <div>
+            <h2 id="settings-dialog-title">Settings</h2>
+            <p>Customize the look and feel of your Gantt Planner.</p>
+          </div>
+          <button class="x" id="close-settings" aria-label="Close settings">×</button>
+        </div>
+        <form id="settings-form">
+          <fieldset class="settings-section">
+            <legend id="themes-heading">Themes</legend>
+            <div class="settings-field">
+              <select id="theme-select" title="Select a theme" aria-label="Theme">
+                <option value="original">Original</option>
+                <option value="light">Light</option>
+                <option value="black-white">Black and White</option>
+                <option value="pastel">Pastel</option>
+                <option value="sky">Sky</option>
+              </select>
+            </div>
+          </fieldset>
+          <div class="settings-actions">
+            <button class="btn danger" type="button" id="settings-reset">↺ Reset</button>
+            <div style="display: flex; gap: 8px;">
+              <button class="btn" type="button" id="settings-cancel">Cancel</button>
+              <button class="btn primary" type="submit">✓ Apply</button>
             </div>
           </div>
         </form>
