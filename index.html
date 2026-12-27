@@ -251,7 +251,7 @@
         </div>
         <form id="settings-form">
           <fieldset class="settings-section">
-            <legend id="themes-heading">Themes</legend>
+            <legend id="themes-heading">Theme</legend>
             <div class="settings-field">
               <select id="theme-select" title="Select a theme" aria-label="Theme">
                 <option value="original">Original</option>
@@ -260,6 +260,22 @@
                 <option value="pastel">Pastel</option>
                 <option value="sky">Sky</option>
               </select>
+            </div>
+          </fieldset>
+          <fieldset class="settings-section">
+            <legend id="colors-heading">Individual Colors</legend>
+            <div class="color-pickers-grid" id="color-pickers"></div>
+            <div class="settings-field" style="margin-top:8px;">
+              <button class="btn" type="button" id="apply-colors-btn">✓ Apply All Colors</button>
+              <button class="btn" type="button" id="discard-colors-btn">Discard Preview</button>
+            </div>
+          </fieldset>
+          <fieldset class="settings-section">
+            <legend id="json-heading">Theme Export / Import</legend>
+            <div class="settings-field" style="display:flex; gap:8px;">
+              <button class="btn" type="button" id="export-theme-btn">↧ Export Theme JSON</button>
+              <label for="theme-file-input" class="btn">↧ Import Theme JSON</label>
+              <input type="file" accept="application/json,.json" id="theme-file-input" style="display:none" />
             </div>
           </fieldset>
           <div class="settings-actions">
