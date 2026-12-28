@@ -162,6 +162,12 @@
   } catch {
     tasks = seed();
   }
+  let nameColumnWidthSetting = localStorage.getItem('tlne-gantt-name-width');
+  if (!nameColumnWidthSetting) {
+    nameColumnWidthSetting = window.matchMedia("(max-width:750px)").matches ? 220 : 300;
+  } else {
+    nameColumnWidthSetting = parseInt(nameColumnWidthSetting);
+  }
   let dependencies = [];
   try {
     dependencies = JSON.parse(localStorage.getItem(DEP_KEY) || "[]");
@@ -314,7 +320,7 @@
     };
   }
   function nameColumnWidth() {
-    return window.matchMedia("(max-width:750px)").matches ? 220 : 300;
+    return Math.min(600, Math.max(160, nameColumnWidthSetting));
   }
   function fitTimeline() {
     const bounds = allBounds(),
@@ -413,7 +419,7 @@
     $("chart").style.setProperty("--name-width", nameWidth + "px");
     $("chart").style.setProperty("--chart-width", nameWidth + width + "px");
     $("rangeText").textContent = `${nice(viewStart)} — ${nice(add(viewStart, DAYS - 1))}`;
-    let h = `<div class="chartheader"><div class="nameheader">Workstreams / tasks</div><div class="timelabels" style="width:${width}px">`;
+    let h = `<div class="chartheader"><div class="nameheader">Workstreams / tasks<div class="resize-handle"></div></div><div class="timelabels" style="width:${width}px">`;
     h += timelineHeaders();
     h += "</div></div>";
     const todayOffset = Math.round((parse(base) - parse(viewStart)) / DAY);
@@ -1398,6 +1404,52 @@
         Math.max(0, scroller.clientWidth - nameColumnWidth()) / 2,
     );
   };
+
+  // Resize functionality for the first column
+  let isResizing = false;
+  let resizeStartX = 0;
+  let resizeStartWidth = 0;
+  
+  function handleResizeStart(e) {
+    const resizeHandle = e.target.closest('.resize-handle');
+    if (!resizeHandle) return;
+    
+    e.preventDefault();
+    isResizing = true;
+    resizeStartX = e.clientX;
+    resizeStartWidth = nameColumnWidthSetting;
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+  }
+  
+  function handleResizeMove(e) {
+    if (!isResizing) return;
+    
+    const delta = e.clientX - resizeStartX;
+    const newWidth = Math.min(600, Math.max(160, resizeStartWidth + delta));
+    nameColumnWidthSetting = newWidth;
+    localStorage.setItem('tlne-gantt-name-width', nameColumnWidthSetting);
+    render();
+  }
+  
+  function handleResizeEnd() {
+    if (!isResizing) return;
+    
+    isResizing = false;
+    document.body.style.cursor = '';
+    document.body.style.userSelect = '';
+    
+    // Save the width preference 
+    localStorage.setItem('tlne-gantt-name-width', nameColumnWidthSetting);
+  }
+  
+  $("chart").addEventListener("mousedown", (e) => {
+    handleResizeStart(e);
+  });
+  
+  document.addEventListener("mousemove", handleResizeMove);
+  document.addEventListener("mouseup", handleResizeEnd);
+  document.addEventListener("mouseleave", handleResizeEnd);
 
   const initialBuffer = Math.max(28, Math.ceil(scroller.clientWidth / DAYWIDTH));
   viewStart = add(viewStart, -initialBuffer);

@@ -222,6 +222,19 @@ button {
   text-transform: uppercase;
   letter-spacing: 1px;
   color: #aeb9d0;
+  cursor: col-resize;
+}
+.nameheader .resize-handle {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  cursor: col-resize;
+  z-index: 20;
+}
+.nameheader:hover .resize-handle {
+  background: #8a78ff;
 }
 .timelabels {
   height: 47px;
