@@ -37,6 +37,70 @@
   let serial = 1000;
   const newId = () => `t_${Date.now().toString(36)}_${(serial++).toString(36)}`;
   const base = date(Date.now());
+  // Undo functionality
+  let undoHistory = [];
+  const MAX_UNDO_HISTORY = 20;
+  
+  // Helper to capture a snapshot of the current state
+  function captureSnapshot() {
+    return {
+      tasks: JSON.parse(JSON.stringify(tasks)),
+      dependencies: JSON.parse(JSON.stringify(dependencies)),
+      milestones: JSON.parse(JSON.stringify(milestones)),
+      projectName: projectName,
+      viewStart: viewStart,
+      viewDays: viewDays,
+      zoomMode: zoomMode,
+      DAYWIDTH: DAYWIDTH
+    };
+  }
+
+  // Helper to restore a snapshot  
+  function restoreSnapshot(snapshot) {
+    tasks = JSON.parse(JSON.stringify(snapshot.tasks));
+    dependencies = JSON.parse(JSON.stringify(snapshot.dependencies));
+    milestones = JSON.parse(JSON.stringify(snapshot.milestones));
+    projectName = snapshot.projectName;
+    viewStart = snapshot.viewStart;
+    viewDays = snapshot.viewDays;
+    zoomMode = snapshot.zoomMode;
+    DAYWIDTH = snapshot.DAYWIDTH;
+    
+    $("projectName").value = projectName;
+    render();
+  }
+
+  // Add to undo history
+  function addToUndoHistory() {
+    const snapshot = captureSnapshot();
+    undoHistory.push(snapshot);
+    
+    // Keep only the last MAX_UNDO_HISTORY items
+    if (undoHistory.length > MAX_UNDO_HISTORY) {
+      undoHistory.shift();
+    }
+    
+    // Enable/disable undo button based on history
+    $("undoBtn").disabled = undoHistory.length === 0;
+  }
+
+  // Perform undo operation
+  function undo() {
+    if (undoHistory.length === 0) return;
+    
+    const previousState = undoHistory.pop();
+    restoreSnapshot(previousState);
+    
+    // Disable the button if no more history
+    $("undoBtn").disabled = undoHistory.length === 0;
+  }
+
+  // Clear undo history
+  function clearUndoHistory() {
+    undoHistory = [];
+    $("undoBtn").disabled = true;
+  }
+  
   function seed() {
     let b = add(base, -7);
     return [
@@ -264,6 +328,66 @@
     } catch {
       toast("Local storage unavailable — export JSON to keep your work");
     }
+  }
+
+  // Helper to capture a snapshot of the current state
+  function captureSnapshot() {
+    return {
+      tasks: JSON.parse(JSON.stringify(tasks)),
+      dependencies: JSON.parse(JSON.stringify(dependencies)),
+      milestones: JSON.parse(JSON.stringify(milestones)),
+      projectName: projectName,
+      viewStart: viewStart,
+      viewDays: viewDays,
+      zoomMode: zoomMode,
+      DAYWIDTH: DAYWIDTH
+    };
+  }
+
+  // Helper to restore a snapshot
+  function restoreSnapshot(snapshot) {
+    tasks = JSON.parse(JSON.stringify(snapshot.tasks));
+    dependencies = JSON.parse(JSON.stringify(snapshot.dependencies));
+    milestones = JSON.parse(JSON.stringify(snapshot.milestones));
+    projectName = snapshot.projectName;
+    viewStart = snapshot.viewStart;
+    viewDays = snapshot.viewDays;
+    zoomMode = snapshot.zoomMode;
+    DAYWIDTH = snapshot.DAYWIDTH;
+    
+    $("projectName").value = projectName;
+    render();
+  }
+
+  // Add to undo history
+  function addToUndoHistory() {
+    const snapshot = captureSnapshot();
+    undoHistory.push(snapshot);
+    
+    // Keep only the last MAX_UNDO_HISTORY items
+    if (undoHistory.length > MAX_UNDO_HISTORY) {
+      undoHistory.shift();
+    }
+    
+    // Enable/disable undo button based on history
+    $("undoBtn").disabled = undoHistory.length === 0;
+  }
+
+  // Perform undo operation
+  function undo() {
+    if (undoHistory.length === 0) return;
+    
+    const previousState = undoHistory.pop();
+    restoreSnapshot(previousState);
+    
+    // Disable the button if no more history
+    $("undoBtn").disabled = undoHistory.length === 0;
+  }
+
+  // Clear undo history
+  function clearUndoHistory() {
+    undoHistory = [];
+    $("undoBtn").disabled = true;
   }
   function find(id) {
     return tasks.find((t) => t.id === id);
@@ -497,6 +621,9 @@
     setTimeout(() => (focusDates && !summary ? $("fDuration") : $("fName")).focus(), 40);
   }
   function addNew(parent = null, asParent = false) {
+    // Capture current state for undo
+    addToUndoHistory();
+    
     editing = null;
     mode = "new";
     $("dialogTitle").textContent = asParent ? "New workstream" : "New task";
@@ -546,6 +673,10 @@
   }
   $("milestoneEditor").onsubmit = (e) => {
     e.preventDefault();
+    
+    // Capture current state for undo
+    addToUndoHistory();
+    
     const title = $("mTitle").value.trim(),
       dateValue = $("mDate").value;
     if (!title || !dateValue) return;
@@ -568,6 +699,9 @@
     toast("Milestone saved");
   };
   $("removeMilestone").onclick = () => {
+    // Capture current state for undo
+    addToUndoHistory();
+    
     const m = milestones.find((x) => x.id === editingMilestone);
     if (!m || !confirm(`Remove milestone “${m.title}”?`)) return;
     milestones = milestones.filter((x) => x.id !== m.id);
@@ -626,6 +760,10 @@
     const start = $("fStart").value,
       duration = Math.min(3650, Math.max(1, Number($("fDuration").value) || 1));
     if (!start || !$("fName").value.trim()) return;
+    
+    // Capture current state for undo
+    addToUndoHistory();
+    
     const old = editing ? find(editing) : null;
     const summary = old && isParent(old) && children(old.id).length;
     const data = {
@@ -652,6 +790,9 @@
     toast("Saved successfully");
   };
   $("deleteBtn").onclick = () => {
+    // Capture current state for undo
+    addToUndoHistory();
+    
     const t = find(editing);
     if (!t) return;
     const count = children(t.id).length;
@@ -673,9 +814,22 @@
       close();
       closeMilestone();
     }
+    // Support Ctrl+Z for undo (but don't interfere with normal text editing)
+    if ((e.ctrlKey || e.metaKey) && e.key === "z" && !e.target.matches('input, textarea, select')) {
+      e.preventDefault();
+      undo();
+    }
   });
-  $("addStream").onclick = () => addNew(null, true);
-  $("addTask").onclick = () => addNew(tasks.find((x) => !x.parent)?.id || null, false);
+  $("addStream").onclick = () => {
+    // Capture current state for undo
+    addToUndoHistory();
+    addNew(null, true);
+  };
+  $("addTask").onclick = () => {
+    // Capture current state for undo
+    addToUndoHistory();
+    addNew(tasks.find((x) => !x.parent)?.id || null, false);
+  };
   $("prevBtn").onclick = () => {
     viewStart = add(viewStart, -Math.max(7, Math.round(viewDays / 3)));
     render();
@@ -690,6 +844,7 @@
   };
   $("zoom").onchange = (e) => setScale(e.target.value, true);
   $("fitBtn").onclick = fitTimeline;
+  $("undoBtn").onclick = undo;
   const scaleOrder = ["days", "weeks", "months", "years"];
   $("zoomIn").onclick = () => {
     if (zoomMode === "fit") {
@@ -945,6 +1100,10 @@
   $("fileInput").onchange = async (e) => {
     const f = e.target.files?.[0];
     if (!f) return;
+    
+    // Clear undo history for new import
+    clearUndoHistory();
+    
     try {
       const v = JSON.parse(await f.text());
       if (!Array.isArray(v.tasks) && !Array.isArray(v)) throw Error("Invalid project JSON");
@@ -970,6 +1129,9 @@
     }
   };
   $("resetBtn").onclick = () => {
+    // Capture current state for undo
+    addToUndoHistory();
+    
     if (
       confirm(
         "Replace your current project with the sample project? Export a backup first if you want to keep your work.",
@@ -1044,6 +1206,10 @@
       toast("Link blocked: this would create a dependency cycle");
       return;
     }
+    
+    // Capture current state for undo 
+    addToUndoHistory();
+    
     dependencies.push({ id: newId(), from, to, type: "FS" });
     render();
     toast("Dependency created: " + find(from).name + " → " + find(to).name);
@@ -1074,6 +1240,10 @@
   $("dependencyList").addEventListener("click", (e) => {
     const btn = e.target.closest("[data-unlink]");
     if (!btn) return;
+    
+    // Capture current state for undo 
+    addToUndoHistory();
+    
     dependencies = dependencies.filter((d) => d.id !== btn.dataset.unlink);
     updateDependencyList(editing);
     render();
@@ -1282,8 +1452,11 @@
     suppressSummaryClick = true;
     document.body.classList.remove("linking");
     setTimeout(() => (suppressSummaryClick = false), 350);
-    if (to && find(to) && find(from) && to !== from) addDependency(from, to);
-    else {
+    if (to && find(to) && find(from) && to !== from) {
+      // Capture current state for undo
+      addToUndoHistory();
+      addDependency(from, to);
+    } else {
       drawDependencies();
       toast("Link cancelled — release on another Gantt bar");
     }
@@ -1323,6 +1496,9 @@
       }
     }
   };
+  
+  // Initiate undo button in disabled state
+  $("undoBtn").disabled = true;
 
   function focusTimelineStart(id) {
     const t = find(id);
